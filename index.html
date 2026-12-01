@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0e0d14">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>올팍 시트로드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 공연장 안내 사인처럼 단정하고 분명하게, 앱 실제 화면처럼
+   IDEA: 공연장 길안내 표지판 + 티켓 한 장
+   PICTURE: 3D 공연장 모델 위에 주차장→게이트→좌석 경로가 그려지는 화면
+   COLOUR and TYPE: 화이트/차콜 바탕, 사인 오렌지 경로, 블루 보조 / IBM Plex Sans KR
+   LAYOUT: 모바일은 3D 위·패널 아래, 넓은 화면은 3D 좌·패널 우 */
+:root{color-scheme:dark;--bg:#0e0d14;--panel:#17161f;--ink:#f3f1ec;--mute:#9d9aab;--line:#2b2936;--acc:#ff6a3d;--blue:#8f7bff;--chip:#221f2d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 500px at 70% -10%,#2a1d3d 0%,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:14px max(4vw,16px) 8px}
+h1{font-size:24px;line-height:1.05;margin:0;font-weight:700}
+h1 b{color:var(--acc)}
+.note{font-size:13px;color:var(--mute)}
+.steps{display:flex;gap:6px;overflow-x:auto;padding:4px max(4vw,16px) 10px;scrollbar-width:none}
+.steps button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 14px inherit;font-family:inherit;cursor:pointer}
+.steps button[aria-current=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.steps button:disabled{opacity:.4;cursor:default}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0 max(4vw,16px) 24px}
+.fig{position:relative;height:min(56vh,500px);border-radius:20px;overflow:hidden;background:#0b0a12;box-shadow:0 20px 60px #0008,inset 0 0 0 1px #ffffff12}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:#fff;background:#ffffff14;backdrop-filter:blur(8px);padding:3px 10px;border-radius:12px;pointer-events:none}
+.panel{background:linear-gradient(180deg,#1c1a26,#15141c);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 60px #0006}
+.panel h2{font-size:20px;margin:0 0 4px;line-height:1.2}
+.panel p{margin:6px 0}
+.sub{color:var(--mute);font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+select{width:100%;min-height:44px;font:16px inherit;font-family:inherit;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cta{margin-top:16px;width:100%;min-height:50px;border:0;border-radius:14px;background:linear-gradient(90deg,#ff6a3d,#e0457b);box-shadow:0 8px 24px #ff6a3d40;color:#fff;font:700 16px inherit;font-family:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ticket{position:relative;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;border-radius:14px;padding:12px 16px;margin:12px 0;background:linear-gradient(120deg,#ff6a3d,#c2417e 60%,#6f4bd8);color:#fff}.ticket::before,.ticket::after{content:'';position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--panel)}.ticket::before{left:-7px}.ticket::after{right:-7px}.ticket span{opacity:.9;font-size:14px}
+.ticket strong{font-size:18px}
+.big{font-size:clamp(30px,8vw,44px);font-weight:700;line-height:1.05;color:var(--acc)}
+.bars{display:grid;gap:5px;margin:12px 0}
+.bar{display:grid;grid-template-columns:48px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:13px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--line)}
+.bar i span{display:block;height:100%;border-radius:7px;background:#4b4560}
+.bar.rec i span{background:var(--acc);box-shadow:0 0 12px #ff6a3d88}.bar.show{font-weight:700}
+.bar em{font-style:normal;text-align:right;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips span{background:var(--chip);border-radius:14px;padding:4px 10px;font-size:14px}
+ol.route{padding-left:0;list-style:none;margin:10px 0;counter-reset:s}
+ol.route li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+ol.route li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:14px;font-weight:700}
+ol.route li:last-child::before{background:var(--acc);color:#fff;box-shadow:0 0 12px #ff6a3d99}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.toggle input{width:22px;height:22px;accent-color:var(--acc)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.seg button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px inherit;font-family:inherit;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.foot{font-size:13px;color:var(--mute);margin-top:12px}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.fig{height:calc(100vh - 130px);min-height:480px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><h1>올팍 <b>시트로드</b></h1><span class="note">Olpark SeatRoad · 문에서 좌석까지, 공연 관람 길안내 프로토타입</span></header>
+<nav class="steps" id="steps" aria-label="단계"></nav>
+<main class="wrap">
+  <div class="fig" id="fig"><div class="load" id="load">실제 KSPO DOME 3D 도면 불러오는 중…</div><div class="hint" id="hint">드래그로 회전 · 휠/핀치로 확대</div></div>
+  <section class="panel" id="panel" aria-live="polite"></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+{
+const STEPS=["좌석 입력","출발 전","공원 도착","공연장 안","내 자리 시야"];
+// 실측: 1층 객석 반경 24~43m·높이 1.2~5.9m, 2층 객석 반경 46~60m·높이 6.3~13.1m (KSPO DOME 실감형 콘텐츠 기준)
+// 구역·무대: 2026-27 연말 콘서트 KSPO DOME 좌석배치도(NOL 티켓) 기준. 무대는 -z 쪽 끝 + T자 돌출무대
+const S1STD={};for(let i=1;i<=4;i++)S1STD[i]=[-25+(i-1)*12.5,12.5];for(let i=5;i<=11;i++)S1STD[i]=[43+(i-5)*13.43,13.43];for(let i=12;i<=15;i++)S1STD[i]=[155+(i-12)*12.5,12.5];
+const S2STD={52:[-76,13]};for(let i=23;i<=45;i++)S2STD[i]=[-62+(i-23)*13.04,13.04];
+const SHOWS=[
+ {name:'2026-27 연말 콘서트',date:'2027.1.1(금)',time:19,
+  FLB:{A:[5.4,14.2,-11.8,-2.9],B:[5.4,16.5,-2.5,5.9],C:[5.4,16.5,6.4,15.7],D:[-3.6,4.7,6.9,17.6],E:[-15.3,-4.1,6.4,15.7],F:[-15.3,-4.1,-2.5,5.9],G:[-13.1,-4.1,-11.8,-2.9]},
+  S1:S1STD,S2:S2STD,s2:['52',...Array.from({length:23},(_,i)=>String(23+i))],
+  STAGE:[[-10.5,10.5,-21,-14.5],[-3.4,3.4,-14.5,5.9]],band:[0,-19,18,4],scr:-21.5,look:[0,3,-8],def:{floor:1,sec:'8'},tag:'엔드 + 돌출 무대'},
+ {name:'2026 12월 콘서트',date:'2026.12.12(토)',time:18,
+  FLB:{A:[-11.2,-2,-15.5,-8.9],B:[2.4,11.6,-15.5,-8.9],C:[13,17.7,-6.3,4.4],D:[7,12.5,5.5,11.8],E:[-3.4,5.3,10.9,17.3],F:[-11.2,-5.5,5.5,11.8],G:[-16.8,-12.1,-6.8,3.9]},
+  S1:Object.assign({},S1STD,...Array.from({length:7},(_,i)=>({[16+i]:[-137+i*13.43,13.43]}))),
+  S2:Object.fromEntries(Array.from({length:30},(_,i)=>[String(23+i),[-39+i*12,12]])),s2:Array.from({length:30},(_,i)=>String(23+i)),
+  STAGE:[[-1.6,2,-18.3,-6.8]],oval:[0.2,-1.2,11,5.6],look:[0,2,-1],def:{floor:1,sec:'8'},tag:'센터 무대'},
+];
+let SH,FLB,S1,S2,SECS,STAGE;const secLabels=[];
+function useShow(i){st.show=i;SH=SHOWS[i];FLB=SH.FLB;S1=SH.S1;S2=SH.S2;SECS={0:Object.keys(FLB),1:Object.keys(S1).sort((a,b)=>a-b),2:SH.s2};STAGE=SH.STAGE}
+const GATES=[{n:'1-3',a:34},{n:'1-1',a:90},{n:'1-2',a:149}];
+const APPROACH=[75,105];
+const LOTS=[{n:'P5',r:80,a:13,path:[[101,30],[141,63]],tip:'가장 가까운 주차장이지만 공연장까지 가는 길이 가팔라요.'},
+ {n:'P7',r:238,a:116,path:[[197,116],[156,124],[108,111]],tip:'조금 멀지만 길이 완만하고, 휠체어 전용 경사로가 있어요.'},
+ {n:'한체대',r:230,a:30,path:[[286,26],[296,43],[125,66]],tip:'단골 관객들이 추천하는 주차장이에요. 역 앞을 지나 아치형 다리로 이어져요.'}];
+const STATION={name:'올림픽공원역',a:43,r:282,path:[[125,66]]};
+const st={step:0,maxStep:0,mode:'car',lot:'P5',show:0,floor:1,sec:'8',row:8,seat:10,bf:false};useShow(0);
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+const polar=(r,a,y)=>new THREE.Vector3(r*Math.cos(rad(a)),y,r*Math.sin(rad(a)));
+const rowsOf=(f,sec)=>f===0?Math.floor((FLB[sec][3]-FLB[sec][2])/.95):f===1?20:14;
+const seatsOf=(f,sec)=>f===0?Math.floor((FLB[sec][1]-FLB[sec][0])/.6):20;
+const rows=()=>rowsOf(st.floor,st.sec),seats=()=>seatsOf(st.floor,st.sec);
+function secRangeOf(f,sec){return f===1?S1[sec]:S2[sec]}
+function secRange(){return secRangeOf(st.floor,st.sec)}
+const tierR=(f,r)=>(f===1?24.5:46.5)+(r-1)*.95,tierY=(f,R)=>f===1?1.5+(R-23)*.23:6.3+(R-46)*.52;
+function seatAt(f,sec,r,n){if(f===0){const b=FLB[sec],x=b[0]+.3+(n-1)*.6,z=b[2]+.5+(r-1)*.95;return{p:new THREE.Vector3(x,.15,z),a:deg(Math.atan2(z,x)),face:0}}
+ const[a0,w]=secRangeOf(f,sec),a=a0+w*.06+(n-.5)/20*w*.88,R=tierR(f,r);return{p:polar(R,a,tierY(f,R)),a,face:-rad(a)}}
+function seatAngle(){return seatAt(st.floor,st.sec,st.row,st.seat).a}
+function seatPos(){return seatAt(st.floor,st.sec,st.row,st.seat).p.clone().add(new THREE.Vector3(0,.7,0))}
+const near=(list,a)=>list.reduce((b,x)=>Math.abs(((x.a-a+540)%360)-180)<Math.abs(((b.a-a+540)%360)-180)?x:b);
+const secName=()=>st.floor===0?`플로어 ${st.sec}구역`:`${st.floor}층 ${st.sec}구역`;
+function stageDist(p){let d=Math.min(...STAGE.map(r=>Math.hypot(Math.max(r[0]-p.x,0,p.x-r[1]),Math.max(r[2]-p.z,0,p.z-r[3]))));if(SH.oval){const o=SH.oval,dx=(p.x-o[0])/o[2],dz=(p.z-o[1])/o[3],k=Math.hypot(dx,dz);d=Math.min(d,Math.max(0,Math.hypot(p.x-o[0],p.z-o[1])*(1-1/k)))}return d}
+
+/* ---------- panel ---------- */
+const P=document.getElementById('panel'),nav=document.getElementById('steps');
+function renderNav(){nav.innerHTML=STEPS.map((s,i)=>`<button data-i="${i}" ${i>st.maxStep?'disabled':''} aria-current="${i===st.step}">${i+1}. ${s}</button>`).join('')}
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)go(+b.dataset.i)});
+const opts=(list,v,f=x=>x)=>list.map(x=>`<option value="${x}" ${String(x)===String(v)?'selected':''}>${f(x)}</option>`).join('');
+const range=n=>Array.from({length:n},(_,i)=>i+1);
+let outLen=0,outPts=[];
+const curLot=()=>LOTS.find(x=>x.n===st.lot);
+function info(){const a=seatAngle(),g=near(GATES,a),l=curLot(),sp=seatPos();
+ const dist=Math.round(stageDist(sp));
+ const side=SH.oval?'둘레':a>40&&a<140?'정면':'측면',view=st.floor===0?(SH.oval?'무대 둘레 플로어':'돌출무대 옆 플로어'):st.floor===1?`1층 무대 ${side}`:`2층 무대 ${side}`;
+ return{a,g,l,walk:Math.max(1,Math.round(outLen/70)),dist,view,up:st.floor===2}}
+const ticket=()=>`<div class="ticket"><strong>${secName()}</strong><span>${st.row}열 ${st.seat}번 · KSPO DOME · ${SH.date} ${SH.time}:00</span></div>`;
+const CV=[16,22,31,38,47,68,88,97,74];const cong=()=>CV.map((v,i)=>{const m=(SH.time-4)*60+i*30;return[`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`,v]});
+const VIEWS=[
+ ()=>`<h2>티켓 좌석을 알려주세요</h2><p class="sub">공연장·구역·열·번호만 있으면 입구부터 내 좌석까지 길을 만들어요.</p>
+  <label>어떻게 오세요?</label><div class="seg"><button data-mode="car" aria-pressed="${st.mode==='car'}">자가용</button><button data-mode="transit" aria-pressed="${st.mode==='transit'}">대중교통·도보</button></div>
+  <label for="venue">공연장</label><select id="venue"><option>KSPO DOME (체조경기장)</option><option disabled>핸드볼경기장 · 준비 중</option><option disabled>우리금융아트홀 · 준비 중</option></select>
+  <label for="show">공연</label><select id="show">${SHOWS.map((x,i)=>`<option value="${i}" ${i===st.show?'selected':''}>${x.date} ${x.time}:00 · ${x.tag}</option>`).join('')}</select>
+  <div class="row3"><div><label for="floor">층</label><select id="floor">${opts([0,1,2],st.floor,x=>x===0?'플로어':x+'층')}</select></div>
+  <div><label for="sec">구역</label><select id="sec">${opts(SECS[st.floor],st.sec)}</select></div>
+  <div><label for="row">열</label><select id="row">${opts(range(rows()),st.row,x=>x+'열')}</select></div></div>
+  <label for="seat">번호</label><select id="seat">${opts(range(seats()),st.seat,x=>x+'번')}</select>
+  <p class="foot">구역 번호와 무대 배치는 ${SH.name} KSPO DOME 좌석배치도(NOL 티켓) 기준이에요.</p>
+  <button class="cta" data-next>길 찾기 시작</button>`,
+ ()=>{const CONG=cong(),rec=CONG.filter(c=>c[1]<40).pop(),car=st.mode==='car';return `<h2>출발 전 체크</h2>${ticket()}
+  <p class="sub">권장 도착 시각</p><div class="big">${rec[0]}까지</div>
+  <p>${car?SH.time-2+'시(공연 2시간 전)부터 주차장 입차가 빠르게 늘어요. 그 전에 도착하면 주차와 입장이 여유로워요.':SH.time-2+'시부터 공원 방문객이 빠르게 늘어요. 역 출구와 게이트 앞이 붐비기 전에 도착하는 걸 추천해요.'}</p>
+  <div class="bars" role="img" aria-label="시간대별 예상 혼잡도">${CONG.map(c=>`<div class="bar ${c===rec?'rec':''} ${c[0]===SH.time+':00'?'show':''}"><span>${c[0]}</span><i><span style="width:${c[1]}%"></span></i><em>${c[1]}</em></div>`).join('')}</div>
+  <p class="sub">날씨${car?'':' · 귀가'}</p><div class="chips"><span>공연 시작 3°C</span><span>종료 무렵 −1°C</span><span>강수확률 20%</span><span>두꺼운 겉옷 챙기기</span>${car?'':'<span>종료 직후 역 혼잡 · 10~15분 여유 두기</span>'}</div>
+  <p class="foot">샘플 데이터 · 실제 서비스는 올림픽공원 입출차·공연·날씨 연계 데이터와 기상청 예보로 계산</p>
+  <button class="cta" data-next>공원 도착 안내 보기</button>`},
+ ()=>{const i=info();return st.mode==='car'?`<h2>어느 주차장에 댈까요?</h2>${ticket()}
+  <div class="seg" style="grid-template-columns:repeat(3,1fr)">${LOTS.map(x=>`<button data-lot="${x.n}" aria-pressed="${x.n===st.lot}">${x.n}</button>`).join('')}</div>
+  <p>${i.l.tip}</p>
+  <p>${i.l.n} 주차장에서 ${secName()}과 가장 가까운 <b>${i.g.n}문</b>까지 걸어서 약 <b>${i.walk}분</b>이에요.</p>
+  <div class="chips"><span>${i.l.n} 주차장</span><span>${i.g.n}문</span><span>도보 약 ${i.walk}분</span>${i.l.n==='P7'?'<span>휠체어 경사로</span>':''}</div>
+  <p class="foot">출입문은 KSPO DOME 1층 피난안내도, 주차장 위치와 도보 경로는 올림픽공원 도보 안내 지도 기준이에요.</p>
+  <button class="cta" data-next>공연장 안 경로 보기</button>`
+  :`<h2>올림픽공원역에서 걸어가요</h2>${ticket()}
+  <p>올림픽공원역(5·9호선) 4번 출구로 나와 엄지손가락 조각 쪽으로 직진하면 오른쪽에 KSPO DOME이 보여요. 아치형 다리를 건너 공연장까지 걸어서 약 <b>7분</b>, ${secName()}과 가장 가까운 <b>${i.g.n}문</b>으로 들어가세요.</p>
+  <div class="chips"><span>4번 출구</span><span>엄지손가락 조각 방향</span><span>도보 약 7분</span><span>${i.g.n}문</span></div>
+  <p class="foot">역 출구와 도보 안내는 예매처(NOL) 공연장 안내, 출입문은 1층 피난안내도 기준이에요. 귀가 때는 한성백제역(9호선)·몽촌토성역(8호선)으로 우회하면 덜 붐벼요.</p>
+  <button class="cta" data-next>공연장 안 경로 보기</button>`},
+ ()=>{const i=info();return `<h2>출입문에서 내 자리까지</h2>${ticket()}
+  <label class="toggle"><input type="checkbox" id="bf" ${st.bf?'checked':''}> 계단 없는 경로 (엘리베이터·경사로)</label>
+  <ol class="route"><li>${i.g.n}문으로 입장</li>
+  <li>${i.up?(st.bf?'출입문 옆 엘리베이터로 2층':'출입문 안쪽 계단으로 2층'):st.floor===0?'1층 출입 통로를 지나 플로어로 내려가기':'1층 출입 통로를 지나 객석 앞 통로로 이동'}</li>
+  <li>${st.floor===0?`플로어 ${st.sec}구역 뒤쪽 통로로 이동`:`${i.up?'2층 통로를 따라':'1층 앞쪽 통로를 따라'} ${st.sec}구역 계단까지 이동`}</li><li>${st.floor===0?'':'계단을 올라 '}${st.row}열 ${st.seat}번 착석</li></ol>
+  <p class="foot">3D는 공공데이터 '올림픽공원 공연장 실감형 콘텐츠'의 KSPO DOME 원본 도면(475MB)을 웹용으로 경량화한 모델이에요. 출입문 위치는 1층 피난안내도 기준이에요.</p>
+  <button class="cta" data-next>내 자리에서 무대 보기</button>`},
+ ()=>{const i=info();return `<h2>여기가 내 자리예요</h2>${ticket()}
+  <div class="chips"><span>${i.view}</span><span>무대까지 약 ${i.dist}m</span></div>
+  <p>3D 화면이 ${secName()} ${st.row}열 ${st.seat}번에서 바라본 시야예요. 드래그해서 주변을 둘러볼 수 있어요.</p>
+  <p class="foot">무대 위치는 ${SH.name} 좌석배치도 기준이에요. 공연마다 무대 배치가 달라서, 실제 서비스는 예매한 공연의 배치도에 맞춰 시야를 보여줘요.</p>
+  <button class="cta" data-restart>다른 좌석으로 다시 찾기</button>`},
+];
+function renderPanel(){P.innerHTML=VIEWS[st.step]()}
+function fixSel(){const list=SECS[st.floor];if(!list.includes(st.sec))st.sec=list[Math.floor(list.length/2)];if(st.row>rows())st.row=rows();if(st.seat>seats())st.seat=seats()}
+P.addEventListener('change',e=>{const id=e.target.id;
+ if(['show','floor','sec','row','seat'].includes(id)){if(id!=='show')st[id]=id==='sec'?e.target.value:+e.target.value;if(id==='show'){useShow(+e.target.value);const d=SH.def;st.floor=d.floor;st.sec=d.sec;fixSel();buildVenue();renderPanel()}
+ if(id==='floor'||id==='sec'){fixSel();renderPanel()}st.maxStep=0;renderNav();placeSeat()}
+ if(id==='bf'){st.bf=e.target.checked;buildRoute();renderPanel()}});
+P.addEventListener('click',e=>{const lb=e.target.closest('[data-lot]');if(lb){st.lot=lb.dataset.lot;buildRoute();renderPanel();const c=camFor(st.step);tween={p0:camera.position.clone(),t0:controls.target.clone(),p1:c.p,t1:c.t,s:performance.now()}}
+ const m=e.target.closest('[data-mode]');if(m){st.mode=m.dataset.mode;st.maxStep=0;renderNav();renderPanel();buildRoute()}
+ if(e.target.closest('[data-next]')){st.maxStep=Math.max(st.maxStep,st.step+1);go(st.step+1)}
+ if(e.target.closest('[data-restart]'))go(0)});
+
+/* ---------- 3D ---------- */
+const fig=document.getElementById('fig'),load=document.getElementById('load');
+let renderer,scene,camera,controls,seatMarker,routeMesh,walker,routeCurve,tween=null,lots=[],gates=[],stationMesh;
+function label(text,color='#f3f1ec',bg='#17161fdd',sc=1){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=512;c.height=128;x.font='600 52px "IBM Plex Sans KR",sans-serif';
+ const w=Math.min(500,x.measureText(text).width+64);x.fillStyle=bg;x.strokeStyle='#ffffff30';x.lineWidth=3;x.beginPath();x.roundRect?x.roundRect(256-w/2,14,w,96,48):x.rect(256-w/2,14,w,96);x.fill();x.stroke();x.fillStyle=color;x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,64);
+ const t=new THREE.CanvasTexture(c);t.anisotropy=4;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,toneMapped:false}));s.scale.set(16*sc,4*sc,1);s.renderOrder=10;return s}
+function pin(color,text){const g=new THREE.Group();const disc=new THREE.Mesh(new THREE.CircleGeometry(5,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.25,toneMapped:false}));disc.rotation.x=-Math.PI/2;disc.position.y=.2;g.add(disc);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(4.6,5,48),new THREE.MeshBasicMaterial({color,toneMapped:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.25;g.add(ring);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,8,8),new THREE.MeshBasicMaterial({color,toneMapped:false}));pole.position.y=4;g.add(pole);
+ const l=label(text,'#fff','#'+new THREE.Color(color).getHexString()+'ee',.55);l.position.y=10;g.add(l);g.userData={disc,ring};return g}
+function init(){
+ if(!window.THREE||!THREE.GLTFLoader){load.textContent='3D를 불러오지 못했어요. 새로고침해 주세요.';return}
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;fig.prepend(renderer.domElement);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0a12);scene.fog=new THREE.Fog(0x0b0a12,260,700);
+ camera=new THREE.PerspectiveCamera(50,1,.2,1500);camera.position.set(130,150,170);
+ controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxDistance=420;controls.minDistance=8;controls.maxPolarAngle=rad(88);
+ scene.add(new THREE.HemisphereLight(0x8ea0ff,0x1a1022,.55));const d=new THREE.DirectionalLight(0xffd2b0,1.1);d.position.set(90,140,40);scene.add(d);const d2=new THREE.DirectionalLight(0x8f7bff,.45);d2.position.set(-120,60,-80);scene.add(d2);const spot=new THREE.PointLight(0xff8a5c,1.1,80,1.6);spot.position.set(0,18,0);scene.add(spot);
+ const g=new THREE.Mesh(new THREE.CircleGeometry(420,72),new THREE.MeshBasicMaterial({color:0x0f1413}));g.rotation.x=-Math.PI/2;g.position.y=-.6;scene.add(g);
+ const plaza=new THREE.Mesh(new THREE.RingGeometry(60,82,72),new THREE.MeshBasicMaterial({color:0x1d1b26}));plaza.rotation.x=-Math.PI/2;plaza.position.y=-.5;scene.add(plaza);
+ GATES.forEach(gt=>{const m=pin(0x8f7bff,gt.n+'문');m.position.copy(polar(66,gt.a,0));scene.add(m);gates.push({g:gt,m})});
+ LOTS.forEach(lt=>{const m=pin(0x4aa3ff,lt.n+' 주차장');m.position.copy(polar(lt.r,lt.a,0));scene.add(m);lots.push({l:lt,m})});
+ stationMesh=pin(0x2fd1a6,'올림픽공원역');stationMesh.position.copy(polar(STATION.r,STATION.a,0));scene.add(stationMesh);
+ seatMarker=new THREE.Group();const pn=new THREE.Mesh(new THREE.ConeGeometry(1,2.6,16),new THREE.MeshBasicMaterial({color:0xff6a3d,toneMapped:false}));pn.rotation.x=Math.PI;pn.position.y=2.6;seatMarker.add(pn);scene.add(seatMarker);
+ walker=new THREE.Mesh(new THREE.SphereGeometry(1.1,16,12),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));const wg=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,12),new THREE.MeshBasicMaterial({color:0xff6a3d,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));walker.add(wg);scene.add(walker);
+ buildVenue();new ResizeObserver(size).observe(fig);size();placeSeat();go(st.step,true);loop();
+ const L=new THREE.GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
+ const fail=()=>{load.textContent='3D 도면을 불러오지 못했어요. 새로고침해 주세요.'};
+ const sc=document.createElement('script');sc.src='dome.js';sc.onerror=fail;sc.onload=()=>{try{const bin=atob(window.DOME_B64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+  L.parse(u.buffer,'',gl=>{gl.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.DoubleSide;o.material.roughness=.85;o.material.metalness=0;const c=o.material.color,hsl={};c.getHSL(hsl);const l=Math.min(.34,.1+hsl.l*.28);c.setHSL(.7,.08,l)}});scene.add(gl.scene);load.remove();window.DOME_B64=null},fail)}catch(e){fail()}};document.body.appendChild(sc);
+}
+function size(){if(!renderer)return;const w=fig.clientWidth,h=fig.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+let secMesh=null,seatIM=null,seatIdx={};
+let venue=null;
+function buildVenue(){if(venue){scene.remove(venue);venue.traverse(o=>{if(o.geometry)o.geometry.dispose()})}if(seatIM){scene.remove(seatIM);seatIM.geometry.dispose();seatIM=null;seatIdx={}}secLabels.length=0;
+ venue=new THREE.Group();scene.add(venue);const add=o=>{venue.add(o);return o};
+ const smat=new THREE.MeshStandardMaterial({color:0x2a2340,emissive:0x6f4bd8,emissiveIntensity:1.4});
+ STAGE.forEach((r,i)=>{const h=i?1.2:1.6,mm=add(new THREE.Mesh(new THREE.BoxGeometry(r[1]-r[0],h,r[3]-r[2]),smat));mm.position.set((r[0]+r[1])/2,h/2,(r[2]+r[3])/2)});
+ if(SH.band){const b=SH.band,bd=add(new THREE.Mesh(new THREE.BoxGeometry(b[2],1,b[3]),new THREE.MeshStandardMaterial({color:0x3a3450})));bd.position.set(b[0],2.1,b[1])}
+ if(SH.oval){const o=SH.oval,ov=add(new THREE.Mesh(new THREE.CylinderGeometry(1,1,1.6,48),smat));ov.scale.set(o[2],1,o[3]);ov.position.set(o[0],.8,o[1])}
+ if(SH.scr!=null){const scr=add(new THREE.Mesh(new THREE.PlaneGeometry(22,8),new THREE.MeshBasicMaterial({color:0x8f7bff,toneMapped:false})));scr.position.set(0,8,SH.scr)}
+ const sl=add(label('STAGE','#fff','#6f4bd8',.6));sl.position.set(0,SH.scr!=null?14:9,SH.scr!=null?SH.scr+3.5:-1);
+ for(const k in FLB){const b=FLB[k],l=add(label(k,undefined,undefined,.32));l.position.set((b[0]+b[1])/2,3.5,(b[2]+b[3])/2);secLabels.push(l)}
+ for(const k in S1){const l=add(label(k,undefined,undefined,.34));l.position.copy(polar(44.5,S1[k][0]+S1[k][1]/2,8));secLabels.push(l)}
+ for(const k of SECS[2]){if(+k%2&&k!==SECS[2][SECS[2].length-1])continue;const l=add(label(k,'#d7d3e6','#17161fbb',.34));l.position.copy(polar(61,S2[k][0]+S2[k][1]/2,16))}
+ buildSeats();placeSeat();secLabels.forEach(l=>l.visible=st.step<4)}
+function buildSeats(){const list=[];[0,1,2].forEach(f=>SECS[f].forEach(sec=>{for(let r=1;r<=rowsOf(f,sec);r++)for(let n=1;n<=seatsOf(f,sec);n++){const t=seatAt(f,sec,r,n);list.push([f,sec,r,n,t])}}));
+ seatIM=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.42,.5),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.7}),list.length);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),one=new THREE.Vector3(1,1,1);
+ list.forEach((s,i)=>{const p=s[4].p.clone();p.y+=.25;e.set(0,s[4].face,0);q.setFromEuler(e);m.compose(p,q,one);seatIM.setMatrixAt(i,m);(seatIdx[s[0]+'|'+s[1]]=seatIdx[s[0]+'|'+s[1]]||[]).push([i,s[2],s[3]])});
+ seatIM.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(list.length*3),3);scene.add(seatIM)}
+function colorSeats(){if(!seatIM)return;const base=new THREE.Color(0x4a4560),up=new THREE.Color(0x3c3850),fl=new THREE.Color(0x5a5175),hi=new THREE.Color(0xff7a4d),me=new THREE.Color(0xffffff);
+ for(const k in seatIdx){const f=+k[0],mine=k===st.floor+'|'+st.sec;for(const[i,r,n]of seatIdx[k])seatIM.setColorAt(i,mine?(r===st.row&&n===st.seat?me:hi):(f===0?fl:f===1?base:up))}seatIM.instanceColor.needsUpdate=true}
+function placeSeat(){if(!seatMarker)return;seatMarker.position.copy(seatPos());colorSeats();buildRoute()}
+function buildRoute(){if(!scene)return;if(routeMesh){scene.remove(routeMesh);routeMesh.geometry.dispose()}
+ const a=seatAngle(),g=near(GATES,a),ga=g.a,sp=seatPos(),out=[];
+ const src=st.mode==='car'?curLot():STATION;out.push(polar(src.r,src.a,.6));src.path.forEach(p=>out.push(polar(p[0],p[1],.6)));out.push(polar(APPROACH[0],APPROACH[1],.6));
+ {const sweep=((ga-APPROACH[1]+540)%360)-180,n=Math.max(1,Math.ceil(Math.abs(sweep)/8));for(let k=1;k<=n;k++)out.push(polar(72,APPROACH[1]+sweep*k/n,.6))}
+ out.push(polar(64,ga,.6));outPts=out.slice();outLen=0;for(let k=1;k<out.length;k++)outLen+=out[k].distanceTo(out[k-1]);
+ const pts=out.slice();
+ if(st.floor===0){const b=FLB[st.sec];pts.push(polar(50,ga,.6),polar(36,ga,.6),polar(23.2,ga,.6));const bx=Math.max(b[0]+.2,Math.min(b[1]-.2,sp.x));pts.push(new THREE.Vector3(bx,.6,b[3]+1.5),new THREE.Vector3(sp.x,.6,b[3]+1),sp.clone())}
+ else{const[a0]=secRange(),aisle=a0+.6;
+ if(st.floor===1){pts.push(polar(50,ga,.6),polar(36,ga,.6),polar(23.2,ga,.6));const sw=((aisle-ga+540)%360)-180,n=Math.max(2,Math.ceil(Math.abs(sw)/6));for(let k=1;k<=n;k++)pts.push(polar(23.2,ga+sw*k/n,.6))}
+ else{const va=ga+(st.bf?7:3);pts.push(polar(55,ga,.6));if(st.bf)pts.push(polar(55,va,.6),polar(55,va,6.4));else pts.push(polar(49,va,3.5),polar(46,va,6.6));pts.push(polar(45.3,va,6.6));
+  const sw=((aisle-va+540)%360)-180,n=Math.max(2,Math.ceil(Math.abs(sw)/6));for(let k=1;k<=n;k++)pts.push(polar(45.3,va+sw*k/n,6.6))}
+ const R=tierR(st.floor,st.row);pts.push(polar(R,aisle,tierY(st.floor,R)+.5),sp.clone())}
+ routeCurve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.05);
+ routeMesh=new THREE.Mesh(new THREE.TubeGeometry(routeCurve,500,.55,8,false),new THREE.MeshBasicMaterial({color:0xffb08f,toneMapped:false}));routeMesh.renderOrder=5;
+ routeMesh.add(new THREE.Mesh(new THREE.TubeGeometry(routeCurve,500,1.6,10,false),new THREE.MeshBasicMaterial({color:0xff6a3d,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false})));scene.add(routeMesh);
+ const car=st.mode==='car',lot=curLot();
+ lots.forEach(o=>{o.m.visible=car;o.m.scale.setScalar(o.l===lot?1.25:.8);o.m.userData.disc.material.opacity=o.l===lot?.45:.15});gates.forEach(o=>{o.m.scale.setScalar(o.g===g?1.2:.8);o.m.userData.disc.material.opacity=o.g===g?.45:.12});if(stationMesh)stationMesh.visible=!car;
+ routeMesh.visible=walker.visible=st.step>=2&&st.step<4;}
+function camFor(step){const i=info(),sp=seatPos(),ga=i.g.a;
+ if(step===0)return{p:new THREE.Vector3(130,150,170),t:new THREE.Vector3(0,0,0)};
+ if(step===1)return{p:new THREE.Vector3(-110,120,170),t:new THREE.Vector3(0,5,0)};
+ if(step===2){const box=new THREE.Box3().setFromPoints(outPts.concat([new THREE.Vector3(-62,0,-62),new THREE.Vector3(62,0,62)])),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()),d=Math.max(sz.x,sz.z)*(camera.aspect<1?1.6:1.05);return{p:new THREE.Vector3(c.x+d*.1,d*1.25,c.z+d*.55),t:c.clone().add(new THREE.Vector3(0,0,sz.z*.08))}}
+ if(step===3)return{p:polar(110,i.a+38,70),t:polar(35,i.a,4)};
+ return{p:sp.clone().add(new THREE.Vector3(0,1.2,0)),t:new THREE.Vector3(...SH.look)}}
+function go(n,instant){st.step=Math.max(0,Math.min(4,n));st.maxStep=Math.max(st.maxStep,st.step);renderNav();renderPanel();
+ if(!camera)return;buildRoute();renderPanel();seatMarker.visible=st.step<4;secLabels.forEach(l=>l.visible=st.step<4);const c=camFor(st.step);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(instant||reduce){camera.position.copy(c.p);controls.target.copy(c.t);tween=null}else tween={p0:camera.position.clone(),t0:controls.target.clone(),p1:c.p,t1:c.t,s:performance.now()};
+ controls.minDistance=st.step===4?.1:8}
+let wt=0;
+function loop(now){requestAnimationFrame(loop);
+ if(tween){const k=Math.min(1,(now-tween.s)/1500),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;camera.position.lerpVectors(tween.p0,tween.p1,e);controls.target.lerpVectors(tween.t0,tween.t1,e);if(k>=1)tween=null}
+ if(routeCurve&&walker.visible){wt=(wt+.0018)%1;walker.position.copy(routeCurve.getPointAt(wt))}
+ if(seatMarker)seatMarker.children[0].position.y=2.6+Math.sin((now||0)/250)*.4;
+ const pul=1+.25*Math.sin((now||0)/400);gates.concat(lots).forEach(o=>o.m.userData.ring.scale.setScalar(pul));if(stationMesh)stationMesh.userData.ring.scale.setScalar(pul);
+ controls.update();renderer.render(scene,camera)}
+renderNav();renderPanel();
+if(document.readyState==='complete')init();else addEventListener('load',init);
+}
+</script>
+</body>
+</html>
